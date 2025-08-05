@@ -1,0 +1,721 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Telecom Customer Feedback Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #7c3aed;
+            --positive: #10b981;
+            --negative: #ef4444;
+            --neutral: #94a3b8;
+            --warning: #f59e0b;
+            --info: #3b82f6;
+            --card-bg: #ffffff;
+            --bg: #f8fafc;
+            --text: #1e293b;
+            --border: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --transition: all 0.3s ease;
+            
+            /* Company colors */
+            --ooredoo: #e60000;
+            --djezzy: #0066cc;
+            --mobilis: #e6007e;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            line-height: 1.6;
+            min-height: 100vh;
+        }
+        
+        .container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 1.5rem;
+        }
+        
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        h1 {
+            font-size: 1.8rem;
+            font-weight: 700;
+            color: var(--primary);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        h1 svg {
+            width: 28px;
+            height: 28px;
+        }
+        
+        .last-updated {
+            color: #64748b;
+            font-size: 0.9rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filters {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            background: var(--card-bg);
+            padding: 1.25rem;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+        }
+        
+        .filter-group {
+            margin-bottom: 1rem;
+        }
+        
+        .filter-group h3 {
+            margin-bottom: 0.75rem;
+            font-size: 1rem;
+            color: #475569;
+            font-weight: 500;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-group h3 svg {
+            width: 18px;
+            height: 18px;
+        }
+        
+        .filter-options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+        }
+        
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .filter-option input {
+            accent-color: var(--primary);
+            cursor: pointer;
+        }
+        
+        .company-filter .filter-option input[type="checkbox"] {
+            accent-color: var(--ooredoo);
+        }
+        
+        .company-filter.djezzy input[type="checkbox"] {
+            accent-color: var(--djezzy);
+        }
+        
+        .company-filter.mobilis input[type="checkbox"] {
+            accent-color: var(--mobilis);
+        }
+        
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(350px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .card {
+            background: var(--card-bg);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: var(--shadow);
+            transition: var(--transition);
+        }
+        
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+        }
+        
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.25rem;
+        }
+        
+        .card-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+        
+        .card-title svg {
+            width: 20px;
+            height: 20px;
+            color: var(--primary);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        .stat-card {
+            text-align: center;
+            padding: 1.25rem;
+            border-radius: 10px;
+            transition: var(--transition);
+        }
+        
+        .stat-card:hover {
+            transform: translateY(-2px);
+        }
+        
+        .positive { background: rgba(16, 185, 129, 0.1); }
+        .negative { background: rgba(239, 68, 68, 0.1); }
+        .neutral { background: rgba(148, 163, 184, 0.1); }
+        
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 700;
+            margin: 0.5rem 0;
+        }
+        
+        .stat-label {
+            color: #64748b;
+            font-size: 0.9rem;
+        }
+        
+        .chart-container {
+            position: relative;
+            height: 280px;
+            width: 100%;
+        }
+        
+        .company-pills {
+            display: flex;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .company-pill {
+            padding: 0.5rem 1rem;
+            border-radius: 20px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+        
+        .company-pill:hover {
+            transform: translateY(-2px);
+        }
+        
+        .company-pill.ooredoo {
+            background-color: #fff0f0;
+            color: var(--ooredoo);
+            border: 1px solid rgba(230, 0, 0, 0.2);
+        }
+        
+        .company-pill.djezzy {
+            background-color: #f0f5ff;
+            color: var(--djezzy);
+            border: 1px solid rgba(0, 102, 204, 0.2);
+        }
+        
+        .company-pill.mobilis {
+            background-color: #fff0f7;
+            color: var(--mobilis);
+            border: 1px solid rgba(230, 0, 126, 0.2);
+        }
+        
+        .company-pill.active {
+            font-weight: 600;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        th, td {
+            padding: 0.75rem 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border);
+        }
+        
+        th {
+            font-weight: 600;
+            color: #475569;
+            background-color: #f8fafc;
+        }
+        
+        tr:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .sentiment-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.3rem;
+        }
+        
+        .sentiment-badge svg {
+            width: 12px;
+            height: 12px;
+        }
+        
+        .positive { 
+            color: #047857; 
+            background: #ecfdf5; 
+            border: 1px solid rgba(16, 185, 129, 0.3);
+        }
+        
+        .negative { 
+            color: #b91c1c; 
+            background: #fef2f2; 
+            border: 1px solid rgba(239, 68, 68, 0.3);
+        }
+        
+        .neutral { 
+            color: #475569; 
+            background: #f1f5f9; 
+            border: 1px solid rgba(148, 163, 184, 0.3);
+        }
+        
+        .problem-tag {
+            display: inline-block;
+            margin: 0.25rem;
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            background: #e2e8f0;
+        }
+        
+        .problem-tag.network { background: rgba(59, 130, 246, 0.1); color: #1d4ed8; }
+        .problem-tag.coverage { background: rgba(99, 102, 241, 0.1); color: #4338ca; }
+        .problem-tag.billing { background: rgba(236, 72, 153, 0.1); color: #be185d; }
+        .problem-tag["customer service"] { background: rgba(234, 179, 8, 0.1); color: #a16207; }
+        .problem-tag.pricing { background: rgba(16, 185, 129, 0.1); color: #047857; }
+        .problem-tag["internet speed"] { background: rgba(139, 92, 246, 0.1); color: #6d28d9; }
+        .problem-tag.outages { background: rgba(249, 115, 22, 0.1); color: #c2410c; }
+        
+        .loading {
+            text-align: center;
+            padding: 3rem;
+            font-size: 1.25rem;
+            color: #64748b;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 1rem;
+        }
+        
+        .loading-spinner {
+            border: 3px solid rgba(37, 99, 235, 0.2);
+            border-top: 3px solid var(--primary);
+            border-radius: 50%;
+            width: 30px;
+            height: 30px;
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .comment-row {
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        
+        .comment-row:hover {
+            background-color: #f1f5f9;
+        }
+        
+        .comment-text {
+            max-width: 400px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        
+        .date-filter {
+            display: flex;
+            gap: 0.5rem;
+            align-items: center;
+        }
+        
+        .date-filter select {
+            padding: 0.5rem;
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            background: white;
+        }
+        
+        .trend-line {
+            height: 4px;
+            background: linear-gradient(90deg, var(--positive), var(--neutral), var(--negative));
+            border-radius: 2px;
+            margin: 0.5rem 0;
+            overflow: hidden;
+        }
+        
+        .trend-marker {
+            height: 100%;
+            width: 3px;
+            background: white;
+            border: 1px solid #64748b;
+            border-radius: 2px;
+        }
+        
+        .trend-marker.active {
+            width: 5px;
+            background: #1e293b;
+            border-color: #1e293b;
+        }
+        
+        .company-legend {
+            display: flex;
+            gap: 1rem;
+            margin-top: 0.5rem;
+            flex-wrap: wrap;
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .legend-color {
+            width: 16px;
+            height: 16px;
+            border-radius: 4px;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            color: #64748b;
+            font-size: 0.9rem;
+            border-top: 1px solid var(--border);
+            margin-top: 2rem;
+        }
+        
+        @media (max-width: 768px) {
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .filter-options {
+                flex-direction: column;
+            }
+            
+            th, td {
+                padding: 0.6rem;
+                font-size: 0.9rem;
+            }
+            
+            .comment-text {
+                max-width: 250px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM13 17H11V11H13V17ZM13 9H11V7H13V9Z" fill="currentColor"/>
+                </svg>
+                Telecom Customer Feedback Dashboard
+            </h1>
+            <div class="last-updated" id="last-updated">
+                <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg" width="18" height="18">
+                    <path d="M12 2C6.47 2 2 6.47 2 12C2 17.53 6.47 22 12 22C17.53 22 22 17.53 22 12C22 6.47 17.53 2 12 2ZM12 19C7.58 19 4 15.42 4 11C4 6.58 7.58 3 12 3C16.42 3 20 6.58 20 11C20 15.42 16.42 19 12 19ZM15 12H9V10H15V12Z" fill="currentColor"/>
+                </svg>
+                Last updated: Loading...
+            </div>
+        </header>
+        
+        <div class="company-pills">
+            <div class="company-pill ooredoo active" data-company="ooredoo">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 19C7.59 19 4 15.41 4 11C4 6.59 7.59 3 12 3C16.41 3 20 6.59 20 11C20 15.41 16.41 19 12 19Z" />
+                </svg>
+                Ooredoo
+            </div>
+            <div class="company-pill djezzy active" data-company="djezzy">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 19C7.59 19 4 15.41 4 11C4 6.59 7.59 3 12 3C16.41 3 20 6.59 20 11C20 15.41 19 19 12 19Z" />
+                </svg>
+                Djezzy
+            </div>
+            <div class="company-pill mobilis active" data-company="mobilis">
+                <svg viewBox="0 0 24 24" fill="currentColor" width="16" height="16">
+                    <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 19C7.59 19 4 15.41 4 11C4 6.59 7.59 3 12 3C16.41 3 20 6.59 20 11C20 15.41 16.41 19 12 19Z" />
+                </svg>
+                Mobilis
+            </div>
+        </div>
+        
+        <div class="filters">
+            <div class="filter-group">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM19 19H5V8H19V19Z" fill="currentColor"/>
+                    </svg>
+                    Date Range
+                </h3>
+                <div class="filter-options">
+                    <label class="filter-option">
+                        <input type="radio" name="date" value="24h" checked>
+                        Last 24h
+                    </label>
+                    <label class="filter-option">
+                        <input type="radio" name="date" value="7d">
+                        Last 7 days
+                    </label>
+                    <label class="filter-option">
+                        <input type="radio" name="date" value="30d">
+                        Last 30 days
+                    </label>
+                    <label class="filter-option">
+                        <input type="radio" name="date" value="all">
+                        All time
+                    </label>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 19C7.59 19 4 15.41 4 11C4 6.59 7.59 3 12 3C16.41 3 20 6.59 20 11C20 15.41 16.41 19 12 19ZM15 12H9V10H15V12ZM12 8C10.9 8 10 8.9 10 10C10 11.1 10.9 12 12 12C13.1 12 14 11.1 14 10C14 8.9 13.1 8 12 8Z" fill="currentColor"/>
+                    </svg>
+                    Sentiment
+                </h3>
+                <div class="filter-options">
+                    <label class="filter-option">
+                        <input type="checkbox" name="sentiment" value="positive" checked>
+                        <span class="sentiment-badge positive">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM10 16.5L6 12.5L7.41 11.09L10 13.67L16.59 7.09L18 8.5L10 16.5Z" fill="currentColor"/>
+                            </svg>
+                            Positive
+                        </span>
+                    </label>
+                    <label class="filter-option">
+                        <input type="checkbox" name="sentiment" value="negative" checked>
+                        <span class="sentiment-badge negative">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM14.59 8L12 10.59L9.41 8L8 9.41L10.59 12L8 14.59L9.41 16L12 13.41L14.59 16L16 14.59L13.41 12L16 9.41L14.59 8Z" fill="currentColor"/>
+                            </svg>
+                            Negative
+                        </span>
+                    </label>
+                    <label class="filter-option">
+                        <input type="checkbox" name="sentiment" value="neutral" checked>
+                        <span class="sentiment-badge neutral">
+                            <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                                <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 17C9.24 17 7 14.76 7 12C7 9.24 9.24 7 12 7C14.76 7 17 9.24 17 12C17 14.76 14.76 17 12 17ZM11 11H13V13H11V11Z" fill="currentColor"/>
+                            </svg>
+                            Neutral
+                        </span>
+                    </label>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <h3>
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM9.5 7.5C9.5 6.67 10.17 6 11 6H13C13.83 6 14.5 6.67 14.5 7.5C14.5 8.33 13.83 9 13 9H11C10.17 9 9.5 8.33 9.5 7.5ZM11 11C9.9 11 9 11.9 9 13C9 14.1 9.9 15 11 15H13C14.1 15 15 14.1 15 13C15 11.9 14.1 11 13 11H11Z" fill="currentColor"/>
+                    </svg>
+                    Problem Categories
+                </h3>
+                <div class="filter-options" id="problem-filters">
+                    <!-- Dynamically generated -->
+                </div>
+            </div>
+        </div>
+        
+        <div class="stats-grid">
+            <div class="stat-card positive">
+                <div class="stat-label">Positive Feedback</div>
+                <div class="stat-value" id="positive-count">0</div>
+                <div class="trend-line">
+                    <div class="trend-marker active"></div>
+                </div>
+            </div>
+            <div class="stat-card negative">
+                <div class="stat-label">Negative Feedback</div>
+                <div class="stat-value" id="negative-count">0</div>
+                <div class="trend-line">
+                    <div class="trend-marker active" style="margin-left: 66%"></div>
+                </div>
+            </div>
+            <div class="stat-card neutral">
+                <div class="stat-label">Neutral Feedback</div>
+                <div class="stat-value" id="neutral-count">0</div>
+                <div class="trend-line">
+                    <div class="trend-marker active" style="margin-left: 33%"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div class="dashboard-grid">
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM12 17.5C10.62 17.5 9.5 16.38 9.5 15C9.5 13.62 10.62 12.5 12 12.5C13.38 12.5 14.5 13.62 14.5 15C14.5 16.38 13.38 17.5 12 17.5ZM6 10.99h12v5.01c0 1.1-0.9 2-2 2H8c-1.1 0-2-0.9-2-2V10.99ZM16.5 9.5C16.5 10.33 15.83 11 15 11H9C8.17 11 7.5 10.33 7.5 9.5C7.5 8.67 8.17 8 9 8H15C15.83 8 16.5 8.67 16.5 9.5Z" fill="currentColor"/>
+                        </svg>
+                        Sentiment Distribution
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="sentimentChart"></canvas>
+                </div>
+                <div class="company-legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: var(--ooredoo)"></div>
+                        <span>Ooredoo</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: var(--djezzy)"></div>
+                        <span>Djezzy</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background-color: var(--mobilis)"></div>
+                        <span>Mobilis</span>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 21 21 19 19V5C21 3.9 20.1 3 19 3ZM12 17.5C10.62 17.5 9.5 16.38 9.5 15C9.5 13.62 10.62 12.5 12 12.5C13.38 12.5 14.5 13.62 14.5 15C14.5 16.38 13.38 17.5 12 17.5ZM6 10.99h12v5.01c0 1.1-0.9 2-2 2H8c-1.1 0-2-0.9-2-2V10.99ZM16.5 9.5C16.5 10.33 15.83 11 15 11H9C8.17 11 7.5 10.33 7.5 9.5C7.5 8.67 8.17 8 9 8H15C15.83 8 16.5 8.67 16.5 9.5Z" fill="currentColor"/>
+                        </svg>
+                        Sentiment Trend
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trendChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM12 17.5C10.62 17.5 9.5 16.38 9.5 15C9.5 13.62 10.62 12.5 12 12.5C13.38 12.5 14.5 13.62 14.5 15C14.5 16.38 13.38 17.5 12 17.5ZM6 10.99h12v5.01c0 1.1-0.9 2-2 2H8c-1.1 0-2-0.9-2-2V10.99ZM16.5 9.5C16.5 10.33 15.83 11 15 11H9C8.17 11 7.5 10.33 7.5 9.5C7.5 8.67 8.17 8 9 8H15C15.83 8 16.5 8.67 16.5 9.5Z" fill="currentColor"/>
+                        </svg>
+                        Problem Distribution
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="problemsChart"></canvas>
+                </div>
+            </div>
+            
+            <div class="card">
+                <div class="card-header">
+                    <h2 class="card-title">
+                        <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <path d="M19 3H5C3.9 3 3 3.9 3 5V19C3 20.1 3.9 21 5 21H19C20.1 21 21 20.1 21 19V5C21 3.9 20.1 3 19 3ZM12 17.5C10.62 17.5 9.5 16.38 9.5 15C9.5 13.62 10.62 12.5 12 12.5C13.38 12.5 14.5 13.62 14.5 15C14.5 16.38 13.38 17.5 12 17.5ZM6 10.99h12v5.01c0 1.1-0.9 2-2 2H8c-1.1 0-2-0.9-2-2V10.99ZM16.5 9.5C16.5 10.33 15.83 11 15 11H9C8.17 11 7.5 10.33 7.5 9.5C7.5 8.67 8.17 8 9 8H15C15.83 8 16.5 8.67 16.5 9.5Z" fill="currentColor"/>
+                        </svg>
+                        Company Comparison
+                    </h2>
+                </div>
+                <div class="chart-container">
+                    <canvas id="companyChart"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <div class="card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <svg viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M20 2H4C2.9 2 2 2.9 2 4V16C2 17.1 2.9 18 4 18H9L12 21L15 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM20 16H4V4H20V16Z" fill="currentColor"/>
+                    </svg>
+                    Recent Comments
+                </h2>
+                <div class="date-filter">
+                    <select id="comments-sort">
+                        <option value="newest">Newest First</option>
+                        <option value="oldest">Oldest First</option>
+                        <option value="positive">Most Positive</option>
+                        <option value="negative">Most Negative</option>
+                    </select>
+                </div>
+            </div>
+            <div id="comments-container">
+                <div class="loading">
+                    <div class="loading-spinner"></div>
+                    Loading feedback data...
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <footer>
+        <p>Telecom Customer Feedback Dashboard &copy; <span id="current-year"></span> | Analyzing social media sentiment for Algerian telecom companies</p>
+    </footer>
+    
+    <script src="data.js"></script>
+    
+    <script>
+        // Set current year in footer
+        document.getElementById('current-year').textContent = new Date().getFullYear();
+    </script>
+</body>
+</html>
